@@ -1,6 +1,8 @@
 ﻿using Orleans.Concurrency;
 using Orleans.Grains.Abstractions;
+using Orleans.Grains.Events;
 using Orleans.Grains.States;
+using Orleans.Streams;
 using Orleans.Transactions.Abstractions;
 
 namespace Orleans.Grains.Grains;
@@ -87,6 +89,14 @@ public class CheckingAccountGrain : Grain, ICheckingAccountGrain, IRemindable
             var newBalance = currentBalance + amount;
             state.Balance = newBalance;
         });
+        var streamProvider = this.GetStreamProvider("OrleansQueueStream");
+        var streamId = StreamId.Create("BalanceStream", this.GetPrimaryKey());
+        var stream = streamProvider.GetStream<BalanceChangeEvent>(streamId);
+        await stream.OnNextAsync(new BalanceChangeEvent
+        {
+            CheckingAccountId = this.GetPrimaryKey(),
+            Balance = await GetBalanceAsync()
+        });
     }
 
     public async Task DebitAsync(decimal amount)
@@ -96,6 +106,14 @@ public class CheckingAccountGrain : Grain, ICheckingAccountGrain, IRemindable
             var currentBalance = state.Balance;
             var newBalance = currentBalance - amount;
             state.Balance = newBalance;
+        });
+        var streamProvider = this.GetStreamProvider("OrleansQueueStream");
+        var streamId = StreamId.Create("BalanceStream", this.GetPrimaryKey());
+        var stream = streamProvider.GetStream<BalanceChangeEvent>(streamId);
+        await stream.OnNextAsync(new BalanceChangeEvent
+        {
+            CheckingAccountId = this.GetPrimaryKey(),
+            Balance = await GetBalanceAsync()
         });
     }
 

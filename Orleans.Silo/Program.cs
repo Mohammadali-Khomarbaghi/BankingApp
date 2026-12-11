@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿using Azure.Storage.Queues;
+using Microsoft.Extensions.Hosting;
 using Orleans.Configuration;
 
 await Host.CreateDefaultBuilder(args)
@@ -36,10 +37,20 @@ await Host.CreateDefaultBuilder(args)
         });
 
         siloBuilder.UseTransactions();
+
+        siloBuilder.AddAzureQueueStreams("OrleansQueueStream", configureOptions: options =>
+        {
+            options.Configure(options => { options.QueueServiceClient = new QueueServiceClient("UseDevelopmentStorage=true;"); });
+        })
+        .AddAzureTableGrainStorage("PubSubStorage", configureOptions: option =>
+        {
+            option.Configure(o => o.TableServiceClient = new Azure.Data.Tables.TableServiceClient("UseDevelopmentStorage=true;"));
+        });
+
         //siloBuilder.Configure<GrainCollectionOptions>(options =>
         //{
         //    options.CollectionQuantum = TimeSpan.FromSeconds(20);
         //    options.CollectionAge = TimeSpan.FromSeconds(20);
         //});
-        
+
     }).RunConsoleAsync();

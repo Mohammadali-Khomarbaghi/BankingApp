@@ -138,4 +138,23 @@ app.MapPost("atm/{atmId}/withdraw", async (
 });
 
 
+app.MapGet("customer/{customerId}/networth", async (
+    Guid customerId,
+    IClusterClient clusterClient) =>
+{
+    var customerGrain = clusterClient.GetGrain<ICustomerGrain>(customerId);
+    var netWorth = await customerGrain.GetNetWorth();
+    return TypedResults.Ok(netWorth);
+});
+
+app.MapPost("customer/{customerId}/withdraw", async (
+    Guid customerId,
+    CustomerCheckingAccount customerCheckingAccount,
+    IClusterClient clusterClient) =>
+{
+    var customerGrain = clusterClient.GetGrain<ICustomerGrain>(customerId);
+    await customerGrain.AddCheckingAccountAsync(customerCheckingAccount.AccountId);
+    return TypedResults.NoContent();
+});
+
 app.Run();
